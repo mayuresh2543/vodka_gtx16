@@ -21,6 +21,7 @@ pub mod framewaits;
 #[cfg(feature = "aftermath")]
 mod aftermath;
 mod allocators;
+mod ambient_rdna1;
 mod askwhy;
 mod texheap;
 mod barriers;

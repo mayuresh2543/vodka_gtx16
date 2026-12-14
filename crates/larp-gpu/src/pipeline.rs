@@ -66,6 +66,8 @@ pub(crate) struct Shader {
     /// Builds or consumes data in the title's culling chain.
     cull: bool,
     container: Vec<u8>,
+    /// A program the ambient stand-in follows (`crate::ambient_rdna1`).
+    pub(crate) ambient: Option<crate::ambient_rdna1::Role>,
     /// Cached [`Shader::is_builder_spilled`] result (#1700).
     builder_spilled: OnceLock<bool>,
     /// First use by the pipeline workers, one bit each for the regular
@@ -179,6 +181,7 @@ fn shared_shader(stage: &'static str, full: blake3::Hash, bytes: Cow<'_, [u8]>) 
                 stage,
                 hash: full.to_hex()[..16].to_owned(),
                 cull: crate::cullfirst::on() && crate::cullfirst::of_container(stage, &bytes),
+                ambient: if stage == "compute" { crate::ambient_rdna1::role(&bytes) } else { None },
                 container: bytes.into_owned(),
                 builder_spilled: OnceLock::new(),
                 translated: OnceLock::new(),
@@ -716,6 +719,9 @@ fn native_half(host: larp_shader::emit::HostShader, programs: Vec<larp_shader::N
 /// one is dropped (`draw.rs`).
 /// Whether `shaders` are a pipeline of the structure builder.
 fn of_builder(shaders: &[Arc<Shader>]) -> bool {
+    if larp_shader::soft_rt() {
+        return false;
+    }
     let [shader] = shaders else { return false };
     shader.is_builder_spilled()
 }

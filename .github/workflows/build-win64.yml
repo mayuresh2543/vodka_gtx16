@@ -1,0 +1,40 @@
+name: Build Windows x64
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-win64-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pnpm
+        run: npm install --global pnpm@11.21.0
+      - name: Build portable Windows x64 release
+        run: .\scripts\build-release.ps1 -SkipInstaller
+      - name: Upload portable archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: vodka-win64
+          path: dist/*.zip
+          if-no-files-found: error

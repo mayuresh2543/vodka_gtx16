@@ -311,6 +311,7 @@ impl Replacements {
 
     fn identity(&self, use_od: bool) -> [u8; 32] {
         let mut hash = blake3::Hasher::new();
+        hash.update(&[u8::from(larp_shader::soft_rt())]);
         let mut keys: Vec<_> = self.files.keys().copied().collect();
         keys.sort_unstable_by_key(|k| (k.0.0, k.1));
         hash.update(&(keys.len() as u64).to_le_bytes());
@@ -460,6 +461,14 @@ fn read(dir: &Path) -> Result<Replacements, String> {
             refused += 1;
             tracing::warn!(file = %path.display(), "shader replacement interface refused: {why}");
         }
+    }
+    if larp_shader::soft_rt() {
+        let before = files.len();
+        files.retain(|_, f| f.views.is_empty() && !f.heap);
+        tracing::info!(
+            skipped = before - files.len(),
+            "LARP_SOFT_RT: replacements that trace host structures are not used (the translation's walks run)"
+        );
     }
     REFUSED.fetch_add(refused, Relaxed);
     tracing::info!(
