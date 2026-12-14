@@ -120,7 +120,10 @@ fn parse(set: &str) -> Set {
 
 fn set() -> Set {
     static SET: OnceLock<Set> = OnceLock::new();
-    *SET.get_or_init(|| parse(&std::env::var("LARP_RDNA1_AMBIENT").unwrap_or_default()))
+    *SET.get_or_init(|| match std::env::var("LARP_RDNA1_AMBIENT") {
+        Ok(raw) => parse(&raw),
+        Err(_) => Set::Estimate(0.85),
+    })
 }
 
 /// Whether the RDNA 1 ambient stand-in is enabled.
@@ -143,18 +146,18 @@ fn air() -> f32 {
 fn alpha() -> f32 {
     static SET: OnceLock<f32> = OnceLock::new();
     *SET.get_or_init(|| match std::env::var("LARP_RDNA1_AMBIENT_ALPHA") {
-        Ok(raw) => raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(1.0),
-        Err(_) => 1.0,
+        Ok(raw) => raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(0.0),
+        Err(_) => 0.0,
     })
 }
 
 /// Missed reflection sky-probe cap as a multiple of surrounding pixel light.
-/// Defaults to `1.5` when dynamic GI is active; set `LARP_RDNA1_AMBIENT_REFLECT=0` to disable.
+/// Defaults to `1.0` when dynamic GI is active; set `LARP_RDNA1_AMBIENT_REFLECT=0` to disable.
 fn reflect() -> f32 {
     static SET: OnceLock<f32> = OnceLock::new();
     *SET.get_or_init(|| match std::env::var("LARP_RDNA1_AMBIENT_REFLECT") {
-        Ok(raw) => raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(1.5),
-        Err(_) => 1.5,
+        Ok(raw) => raw.trim().parse::<f32>().ok().filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(1.0),
+        Err(_) => 1.0,
     })
 }
 
@@ -182,7 +185,7 @@ fn frame_ms(role: Role) -> f32 {
 fn shade() -> [f32; 2] {
     static SET: OnceLock<[f32; 2]> = OnceLock::new();
     *SET.get_or_init(|| {
-        let mut s = [1.0f32, 0.6f32];
+        let mut s = [0.85f32, 0.35f32];
         if let Ok(raw) = std::env::var("LARP_RDNA1_AMBIENT_SHADE") {
             for (to, v) in s.iter_mut().zip(raw.split(',')) {
                 if let Ok(parsed) = v.trim().parse::<f32>()

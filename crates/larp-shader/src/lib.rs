@@ -106,10 +106,8 @@ pub fn sources() -> &'static [&'static str] {
 pub fn soft_rt() -> bool {
     static SOFT: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *SOFT.get_or_init(|| {
-        let v = std::env::var_os("LARP_SOFT_RT");
-        v.as_deref().and_then(|v| v.to_str()).is_some_and(|v| {
-            let v = v.trim();
-            !v.is_empty() && v != "0" && !v.eq_ignore_ascii_case("off") && !v.eq_ignore_ascii_case("false")
+        !std::env::var("LARP_SOFT_RT").is_ok_and(|v| {
+            matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no")
         })
     })
 }
@@ -122,8 +120,9 @@ pub fn soft_rt_miss() -> bool {
     static MISS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *MISS.get_or_init(|| {
         soft_rt()
-            && std::env::var("LARP_SOFT_RT_MISS")
-                .is_ok_and(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "on" | "true" | "yes"))
+            && !std::env::var("LARP_SOFT_RT_MISS").is_ok_and(|v| {
+                matches!(v.trim().to_ascii_lowercase().as_str(), "0" | "off" | "false" | "no")
+            })
     })
 }
 pub const SWITCHES: &[&str] = &[
