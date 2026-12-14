@@ -622,6 +622,7 @@ pub(crate) fn quad_mask_stage(first: &Shader) -> Option<Arc<Shader>> {
         // (not a program's hash: nothing is found by it)
         hash: format!("{}-quad-mask", first.hash),
         cull: false,
+        ambient: None,
         container: Vec::new(),
         builder_spilled: OnceLock::new(),
         translated,
